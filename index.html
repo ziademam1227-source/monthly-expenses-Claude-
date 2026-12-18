@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Monthly Expenses Tracker</title>
+<meta name="theme-color" content="#2f9e6b">
+<meta name="description" content="Personal monthly income, savings and expenses tracker with Google Sheets sync.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- 1. Header -->
+  <header class="header">
+    <div>
+      <h1>Monthly Expenses Tracker</h1>
+      <p class="sub">Income, savings and spending, month by month</p>
+    </div>
+    <div class="sync">
+      <span id="syncPill" class="pill pill-local" role="status" aria-live="polite">Saved on this device</span>
+    </div>
+  </header>
+  <p id="syncDetail" class="sync-detail" hidden></p>
+  <p id="storageNotice" class="notice" role="alert" hidden></p>
+
+  <!-- 2. Month selector -->
+  <nav class="month-bar" aria-label="Month selector">
+    <button id="prevMonth" class="btn btn-icon" type="button" aria-label="Previous month">&#8249;</button>
+    <select id="monthSelect" aria-label="Select month"></select>
+    <button id="nextMonth" class="btn btn-icon" type="button" aria-label="Next month">&#8250;</button>
+  </nav>
+
+  <main>
+    <!-- 3. Remaining balance card -->
+    <section class="card hero" id="hero" aria-labelledby="heroLabel">
+      <h2 id="heroLabel" class="eyebrow">REMAINING TO SPEND</h2>
+      <div id="remaining" class="hero-amount">0 EGP</div>
+      <p id="heroSub" class="hero-sub"></p>
+      <div class="bar" aria-hidden="true"><div id="barFill" class="bar-fill"></div></div>
+      <p id="warning" class="warning" role="alert" hidden></p>
+    </section>
+
+    <!-- 4. Financial summary cards -->
+    <section class="grid" aria-label="Financial summary">
+      <div class="card stat"><span class="stat-label">Monthly Income</span><span id="sIncome" class="stat-value">0 EGP</span></div>
+      <div class="card stat stat-accent"><span class="stat-label">Total Savings</span><span id="sSavings" class="stat-value">0 EGP</span></div>
+      <div class="card stat"><span class="stat-label">Available Spending Budget</span><span id="sAvailable" class="stat-value">0 EGP</span></div>
+      <div class="card stat"><span class="stat-label">Total Fixed Expenses</span><span id="sFixed" class="stat-value">0 EGP</span></div>
+      <div class="card stat"><span class="stat-label">Total Variable Expenses</span><span id="sVariable" class="stat-value">0 EGP</span></div>
+      <div class="card stat"><span class="stat-label">Total Expenses</span><span id="sTotal" class="stat-value">0 EGP</span></div>
+      <div class="card stat"><span class="stat-label">Expense Percentage</span><span id="sExpensePct" class="stat-value">0.00%</span></div>
+      <div class="card stat stat-accent"><span class="stat-label">Savings Percentage</span><span id="sSavingsPct" class="stat-value">0.00%</span></div>
+    </section>
+
+    <!-- 5. Income and savings -->
+    <section class="card" aria-labelledby="incomeTitle">
+      <h2 id="incomeTitle" class="section-title">Monthly Income &amp; Savings</h2>
+      <div class="fields">
+        <label class="field">
+          <span class="field-label">Monthly Income</span>
+          <span class="amt-wrap"><input id="income" class="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Monthly income in EGP"><span class="cur">EGP</span></span>
+        </label>
+        <label class="field">
+          <span class="field-label">Savings <small>(deducted before the spending budget)</small></span>
+          <span class="amt-wrap"><input id="savings" class="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Savings in EGP"><span class="cur">EGP</span></span>
+        </label>
+      </div>
+      <p class="hint">Available Spending Budget = Monthly Income &minus; Savings. You can change savings any time during the month.</p>
+    </section>
+
+    <!-- 6. Fixed expenses -->
+    <section class="card" aria-labelledby="fixedTitle">
+      <div class="section-head">
+        <h2 id="fixedTitle" class="section-title">Fixed Expenses</h2>
+        <span id="fixedTotal" class="section-total">0 EGP</span>
+      </div>
+      <ul id="fixedList" class="rows"></ul>
+      <button id="addFixed" class="btn btn-add" type="button">+ Add Category</button>
+    </section>
+
+    <!-- 7. Variable expenses -->
+    <section class="card" aria-labelledby="variableTitle">
+      <div class="section-head">
+        <h2 id="variableTitle" class="section-title">Variable Expenses</h2>
+        <span id="variableTotal" class="section-total">0 EGP</span>
+      </div>
+      <ul id="variableList" class="rows"></ul>
+      <button id="addVariable" class="btn btn-add" type="button">+ Add Expense</button>
+      <p class="hint">Paid / Unpaid is only a reminder. Every expense counts toward the budget either way.</p>
+    </section>
+
+    <!-- 8. Monthly financial summary -->
+    <section class="card" aria-labelledby="summaryTitle">
+      <h2 id="summaryTitle" class="section-title">Monthly Financial Summary</h2>
+      <dl class="summary">
+        <div><dt>Monthly Income</dt><dd id="tIncome">0 EGP</dd></div>
+        <div><dt>&minus; Savings</dt><dd id="tSavings">0 EGP</dd></div>
+        <div class="sum-line"><dt>= Available Spending Budget</dt><dd id="tAvailable">0 EGP</dd></div>
+        <div><dt>Fixed Expenses</dt><dd id="tFixed">0 EGP</dd></div>
+        <div><dt>+ Variable Expenses</dt><dd id="tVariable">0 EGP</dd></div>
+        <div class="sum-line"><dt>= Total Expenses</dt><dd id="tTotal">0 EGP</dd></div>
+        <div class="sum-line sum-main"><dt>Remaining to Spend</dt><dd id="tRemaining">0 EGP</dd></div>
+        <div><dt>Expense Percentage <small>(of income)</small></dt><dd id="tExpensePct">0.00%</dd></div>
+        <div><dt>Savings Percentage <small>(of income)</small></dt><dd id="tSavingsPct">0.00%</dd></div>
+      </dl>
+    </section>
+
+    <!-- 9. Save and backup -->
+    <section class="card" aria-labelledby="backupTitle">
+      <h2 id="backupTitle" class="section-title">Save &amp; Backup</h2>
+      <div class="btn-row">
+        <button id="syncNow" class="btn btn-primary" type="button">Save / Sync now</button>
+        <button id="exportBtn" class="btn" type="button">Export JSON backup</button>
+        <button id="importBtn" class="btn" type="button">Import JSON backup</button>
+        <button id="installBtn" class="btn" type="button" hidden>Install app</button>
+        <input id="importFile" type="file" accept="application/json,.json" hidden>
+      </div>
+
+      <details id="sheetsBox" class="sheets">
+        <summary>Google Sheets connection <span id="connState" class="conn">Not connected</span></summary>
+        <div class="sheets-body">
+          <label class="field">
+            <span class="field-label">Web app URL <small>(ends with /exec)</small></span>
+            <input id="gsUrl" class="text" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec">
+          </label>
+          <label class="field">
+            <span class="field-label">Access token <small>(from your Apps Script setup)</small></span>
+            <input id="gsToken" class="text" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your token">
+          </label>
+          <div class="btn-row">
+            <button id="gsSave" class="btn btn-primary" type="button">Save &amp; test connection</button>
+            <button id="gsPull" class="btn" type="button">Load from Google Sheets</button>
+            <button id="gsDisconnect" class="btn" type="button">Disconnect</button>
+          </div>
+          <p id="gsLink" class="hint" hidden></p>
+          <p class="hint">The token is stored only in this browser. It is not part of the source code or of JSON backups.</p>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="footer">Currency: EGP &middot; Data is saved on this device and synced to your Google Sheet.</footer>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden>
+  <span id="toastText"></span>
+  <button id="toastAction" class="toast-action" type="button" hidden></button>
+</div>
+
+<dialog id="dlg" class="dlg">
+  <form method="dialog" id="dlgForm">
+    <h3 id="dlgTitle"></h3>
+    <p id="dlgBody"></p>
+    <div id="dlgButtons" class="btn-row"></div>
+  </form>
+</dialog>
+
+<script src="js/calc.js"></script>
+<script src="js/store.js"></script>
+<script src="js/sync.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
